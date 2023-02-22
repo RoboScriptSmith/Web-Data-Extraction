@@ -35,3 +35,28 @@ def export_reviews_json(reviews: List[Dict[str, str]], output_dir: str, query: s
     target = out_dir / f"{slugify_product(query)}.json"
     target.write_text(json.dumps(reviews, indent=2, ensure_ascii=False), encoding="utf-8")
     return target
+
+
+
+def save_reviews_to_mongo(
+    reviews: List[Dict[str, str]],
+    mongo_uri: str,
+    db_name: str = "review_scrap",
+    collection_name: str = "review_scrap_data",
+    client_factory=None,
+) -> int:
+    """Insert reviews into MongoDB when MONGO_URI is configured; returns inserted count."""
+    if not reviews or not (mongo_uri or "").strip():
+        return 0
+    if client_factory is None:
+        import pymongo  # type: ignore
+
+        client_factory = pymongo.MongoClient
+    client = client_factory(mongo_uri)
+    try:
+        collection = client[db_name][collection_name]
+        result = collection.insert_many(list(reviews))
+        return len(getattr(result, "inserted_ids", reviews))
+    finally:
+        if hasattr(client, "close"):
+            client.close()
