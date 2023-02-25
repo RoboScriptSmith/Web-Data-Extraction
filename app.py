@@ -1,7 +1,7 @@
 """Flask web application for extracting product reviews cleanly."""
 
 import logging
-from flask import Flask, render_template, request
+from flask import Flask, jsonify, render_template, request
 
 from config import load_config
 from scraper import (
@@ -61,6 +61,20 @@ def review_search():
     query = (request.form.get("content") or "").strip()
     reviews, _ = run_extraction_pipeline(query)
     return render_template("result.html", reviews=reviews)
+
+
+@app.route("/api/v1/health", methods=["GET"])
+def health_check():
+    cfg = load_config()
+    return jsonify({"status": "ok", "mongo_configured": cfg.mongo_enabled})
+
+
+@app.route("/api/v1/scrape", methods=["POST"])
+def api_scrape():
+    payload = request.get_json(silent=True) or {}
+    query = (payload.get("query") or "").strip()
+    reviews, csv_path = run_extraction_pipeline(query)
+    return jsonify({"query": query, "count": len(reviews), "csv_path": csv_path, "reviews": reviews})
 
 
 if __name__ == "__main__":
