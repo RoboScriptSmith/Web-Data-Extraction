@@ -59,7 +59,13 @@ def review_search():
     if request.method != "POST":
         return render_template("index.html")
     query = (request.form.get("content") or "").strip()
-    reviews, _ = run_extraction_pipeline(query)
+    if not query:
+        return render_template("index.html"), 400
+    try:
+        reviews, _ = run_extraction_pipeline(query)
+    except Exception as exc:
+        logger.error("Extraction failed: %s", exc)
+        return render_template("result.html", reviews=[]), 502
     return render_template("result.html", reviews=reviews)
 
 
@@ -73,7 +79,13 @@ def health_check():
 def api_scrape():
     payload = request.get_json(silent=True) or {}
     query = (payload.get("query") or "").strip()
-    reviews, csv_path = run_extraction_pipeline(query)
+    if not query:
+        return jsonify({"error": "Field 'query' is required."}), 400
+    try:
+        reviews, csv_path = run_extraction_pipeline(query)
+    except Exception as exc:
+        logger.error("API extraction failed: %s", exc)
+        return jsonify({"error": str(exc)}), 502
     return jsonify({"query": query, "count": len(reviews), "csv_path": csv_path, "reviews": reviews})
 
 
