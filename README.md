@@ -22,3 +22,6 @@ Open `http://localhost:5000` in your browser or run the test suite:
 ```bash
 python -m unittest discover -s tests -v
 ```
+
+---
+Release Version: `1.0.0`
